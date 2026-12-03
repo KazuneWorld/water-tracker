@@ -6,10 +6,17 @@ import { deleteWaterLog } from '@/lib/api';
 
 interface WaterLogHistoryProps {
   logs: WaterLog[];
+  selectedDate: string;
+  isToday: boolean;
   onDataChange: (deletedLogId: number) => void;
 }
 
-export function WaterLogHistory({ logs, onDataChange }: WaterLogHistoryProps) {
+export function WaterLogHistory({
+  logs,
+  selectedDate,
+  isToday,
+  onDataChange,
+}: WaterLogHistoryProps) {
   const [loadingId, setLoadingId] = useState<number | null>(null);
 
   const handleDelete = async (logId: number) => {
@@ -38,16 +45,21 @@ export function WaterLogHistory({ logs, onDataChange }: WaterLogHistoryProps) {
     });
   };
 
+  const [year, month, day] = selectedDate.split('-');
+  const dateLabel = `${year}/${month}/${day}`;
+
   return (
     <section className="mt-8">
       <h2 className="text-base font-bold text-slate-800 mb-3 text-left">
-        本日の履歴
+        {isToday ? '本日の履歴' : `${dateLabel}の履歴`}
       </h2>
 
       <div className="bg-white rounded-xl p-4 border border-slate-200">
         {logs.length === 0 ? (
           <p className="text-slate-400 text-sm text-center py-6">
-            今日の記録はまだありません。
+            {isToday
+              ? '今日の記録はまだありません。'
+              : 'この日の記録はありません。'}
           </p>
         ) : (
           <ul className="divide-y divide-slate-100">
@@ -67,18 +79,22 @@ export function WaterLogHistory({ logs, onDataChange }: WaterLogHistoryProps) {
                   {/* 摂取量 */}
                   <span className="font-semibold text-slate-700 text-base flex-1">
                     {log.amount_ml}{' '}
-                    <span className="text-sm font-normal text-slate-500">ml</span>
+                    <span className="text-sm font-normal text-slate-500">
+                      ml
+                    </span>
                   </span>
 
-                  {/* 取り消しボタン */}
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(log.id)}
-                    disabled={isLoading}
-                    className="text-xs text-red-500 hover:text-red-600 transition-colors cursor-pointer underline underline-offset-2 p-1 disabled:opacity-50"
-                  >
-                    {isLoading ? '削除中...' : '取り消し'}
-                  </button>
+                  {/* 取り消しボタン（今日だけ表示） */}
+                  {isToday && (
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(log.id)}
+                      disabled={isLoading}
+                      className="text-xs text-red-500 hover:text-red-600 transition-colors cursor-pointer underline underline-offset-2 p-1 disabled:opacity-50"
+                    >
+                      {isLoading ? '削除中...' : '取り消し'}
+                    </button>
+                  )}
                 </li>
               );
             })}
