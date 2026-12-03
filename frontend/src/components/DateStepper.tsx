@@ -22,19 +22,7 @@ export function DateStepper({
 }: DateStepperProps) {
   const isToday = selectedDate === today;
 
-  const shiftDate = (dateString: string, days: number): string => {
-    const [year, month, day] = dateString.split('-').map(Number);
-    const date = new Date(Date.UTC(year, month - 1, day));
-    date.setUTCDate(date.getUTCDate() + days);
-    return date.toISOString().slice(0, 10);
-  };
-
-  const isYesterday = selectedDate === shiftDate(today, -1);
-  const dateLabel = isToday
-    ? `今日 (${formatDateLabel(selectedDate)})`
-    : isYesterday
-      ? `昨日 (${formatDateLabel(selectedDate).slice(5)})`
-      : formatDateLabel(selectedDate);
+  const dateLabel = isToday ? '今日' : formatDateLabel(selectedDate);
 
   return (
     <div className="mb-4">
@@ -65,7 +53,7 @@ export function DateStepper({
         <button
           type="button"
           onClick={onToday}
-          className="mt-2 ml-auto block text-sm font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
+          className="mt-2 ml-auto block text-sm text-blue-600 underline underline-offset-2 hover:text-blue-700 cursor-pointer"
         >
           今日に戻る
         </button>

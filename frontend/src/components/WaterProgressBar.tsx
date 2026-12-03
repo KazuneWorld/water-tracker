@@ -78,7 +78,7 @@ export function WaterProgressBar({
 
   // 編集開始
   const handleStartEdit = () => {
-    if (!onUpdateTarget) return;
+    if (!isToday || !onUpdateTarget) return;
     setInputValue(String(targetAmount));
     setIsEditing(true);
   };
@@ -138,7 +138,7 @@ export function WaterProgressBar({
         </span>
 
         {/* 目標値エリア：表示モードと入力モードを切り替え */}
-        {isEditing ? (
+        {isEditing && isToday && onUpdateTarget ? (
           <div className="flex items-center gap-1.5">
             <span>目標:</span>
             <input
@@ -172,7 +172,7 @@ export function WaterProgressBar({
               ✕
             </button>
           </div>
-        ) : (
+        ) : isToday && onUpdateTarget ? (
           <button
             type="button"
             onClick={handleStartEdit}
@@ -188,8 +188,17 @@ export function WaterProgressBar({
             </span>
             <span className="text-xs text-slate-400">✎</span>
           </button>
+        ) : (
+          <span>
+            目標: {targetAmount.toLocaleString()} ml
+          </span>
         )}
       </div>
+      {!isToday && (
+        <p className="mt-2 text-xs text-slate-400">
+          達成率は、当時の目標値ではなく現在設定中の目標値を基準に表示しています。
+        </p>
+      )}
     </section>
   );
 }

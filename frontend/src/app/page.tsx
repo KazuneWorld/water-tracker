@@ -154,7 +154,7 @@ export default function Home() {
   };
 
   return (
-    <main className="relative min-h-screen bg-slate-50 p-6 max-w-2xl mx-auto">
+    <main className="relative min-h-screen w-full max-w-[575px] bg-slate-50 p-6 mx-auto">
       {/* 画面上部のトースト通知 */}
       {toastMessage && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 transition-all duration-300">
@@ -202,6 +202,7 @@ export default function Home() {
 
           {/* 進捗ゲージ */}
           <WaterProgressBar
+            key={selectedDate}
             currentAmount={totalAmount}
             targetAmount={targetAmount}
             onUpdateTarget={handleUpdateTargetAmount}
