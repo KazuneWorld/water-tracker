@@ -198,6 +198,7 @@ export default function Home() {
             onPrevious={() => handleDateChange(shiftDate(selectedDate, -1))}
             onNext={() => handleDateChange(shiftDate(selectedDate, 1))}
             onToday={() => handleDateChange(today)}
+            onSelectDate={handleDateChange}
           />
 
           {/* 進捗ゲージ */}

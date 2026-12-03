@@ -1,11 +1,14 @@
 'use client';
 
+import { useRef } from 'react';
+
 interface DateStepperProps {
   selectedDate: string;
   today: string;
   onPrevious: () => void;
   onNext: () => void;
   onToday: () => void;
+  onSelectDate: (date: string) => void;
 }
 
 function formatDateLabel(dateString: string): string {
@@ -19,10 +22,25 @@ export function DateStepper({
   onPrevious,
   onNext,
   onToday,
+  onSelectDate,
 }: DateStepperProps) {
+  const dateInputRef = useRef<HTMLInputElement>(null);
   const isToday = selectedDate === today;
 
   const dateLabel = isToday ? '今日' : formatDateLabel(selectedDate);
+
+  const openDatePicker = () => {
+    const dateInput = dateInputRef.current;
+    if (!dateInput) return;
+
+    if (typeof dateInput.showPicker === 'function') {
+      dateInput.showPicker();
+      return;
+    }
+
+    dateInput.focus();
+    dateInput.click();
+  };
 
   return (
     <div className="mb-4">
@@ -36,7 +54,26 @@ export function DateStepper({
           ◀
         </button>
 
-        <span className="font-semibold text-slate-800">{dateLabel}</span>
+        <button
+          type="button"
+          onClick={openDatePicker}
+          aria-label={`表示日を選択: ${dateLabel}`}
+          className="rounded px-2 py-1 font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer"
+        >
+          {dateLabel}
+        </button>
+        <input
+          ref={dateInputRef}
+          type="date"
+          value={selectedDate}
+          max={today}
+          aria-label="表示する日付を選択"
+          onChange={(event) => {
+            if (event.target.value) onSelectDate(event.target.value);
+          }}
+          tabIndex={-1}
+          className="pointer-events-none absolute h-px w-px opacity-0"
+        />
 
         <button
           type="button"
