@@ -44,7 +44,7 @@ export function DateStepper({
 
   return (
     <div className="mb-4">
-      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2">
+      <div className="relative flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2">
         <button
           type="button"
           onClick={onPrevious}
