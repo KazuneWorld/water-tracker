@@ -12,9 +12,34 @@ import {
   DEFAULT_TARGET_AMOUNT,
   isValidTargetAmount,
 } from '@/components/WaterProgressBar';
+import { DateStepper } from '@/components/DateStepper';
 
 // localStorageの保存キー
 const TARGET_AMOUNT_STORAGE_KEY = 'water-tracker-target-amount';
+
+function getTodayJst(): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+
+  const values = Object.fromEntries(
+    parts
+      .filter((part) => part.type !== 'literal')
+      .map((part) => [part.type, part.value]),
+  );
+
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function shiftDate(dateString: string, days: number): string {
+  const [year, month, day] = dateString.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
 
 export default function Home() {
   const [cups, setCups] = useState<Cup[]>([]);
@@ -24,16 +49,22 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [targetAmount, setTargetAmount] = useState<number>(DEFAULT_TARGET_AMOUNT);
+  const [targetAmount, setTargetAmount] = useState<number>(
+    DEFAULT_TARGET_AMOUNT,
+  );
+  const [today] = useState<string>(() => getTodayJst());
+  const [selectedDate, setSelectedDate] = useState<string>(() => getTodayJst());
+  const isToday = selectedDate === today;
 
   // サマリー（履歴・合計量）の再取得関数
-  const loadSummary = useCallback(async () => {
+  const loadSummary = useCallback(async (targetDate?: string) => {
     try {
-      const summary = await fetchDailySummary();
+      const summary = await fetchDailySummary(targetDate);
       setLogs(summary.logs);
       setTotalAmount(summary.total_amount_ml);
     } catch (err) {
       console.error('サマリー取得失敗', err);
+      setError('データの取得に失敗しました。時間をおいて再度お試しください。');
     }
   }, []);
 
@@ -41,7 +72,9 @@ export default function Home() {
   useEffect(() => {
     async function initData() {
       try {
-        const savedTargetAmount = localStorage.getItem(TARGET_AMOUNT_STORAGE_KEY);
+        const savedTargetAmount = localStorage.getItem(
+          TARGET_AMOUNT_STORAGE_KEY,
+        );
         if (savedTargetAmount) {
           const parsedTargetAmount = Number(savedTargetAmount);
           if (isValidTargetAmount(parsedTargetAmount)) {
@@ -49,14 +82,15 @@ export default function Home() {
           }
         }
 
+        const initialToday = getTodayJst();
         const [cupsData, summaryData] = await Promise.all([
           fetchCups(),
-          fetchDailySummary(),
+          fetchDailySummary(initialToday),
         ]);
         setCups(cupsData);
         setLogs(summaryData.logs);
         setTotalAmount(summaryData.total_amount_ml);
-      } catch (err) {
+      } catch {
         setError(
           'データの取得に失敗しました。時間をおいて再度お試しください。',
         );
@@ -83,8 +117,15 @@ export default function Home() {
     setToastMessage(`${cupName} (${amountMl}ml) を記録しました！`);
     setTimeout(() => setToastMessage(null), 2500);
 
-    // 履歴・合計量を最新化
-    loadSummary();
+    // 履歴・合計量を最新化（記録操作は今日だけ可能）
+    loadSummary(today);
+  };
+
+  const handleDateChange = (date: string) => {
+    if (date > today) return;
+    setSelectedDate(date);
+    setError(null);
+    loadSummary(date);
   };
 
   const handleLogDeleted = (deletedLogId: number) => {
@@ -106,16 +147,14 @@ export default function Home() {
           if (value === today) localStorage.removeItem(storageKey);
         }
       });
-      window.dispatchEvent(
-        new Event('water-tracker-bottle-log-changed'),
-      );
+      window.dispatchEvent(new Event('water-tracker-bottle-log-changed'));
     }
 
-    loadSummary();
+    loadSummary(today);
   };
 
   return (
-    <main className="relative min-h-screen bg-slate-50 p-6 max-w-2xl mx-auto">
+    <main className="relative min-h-screen w-full max-w-[575px] bg-slate-50 p-6 mx-auto">
       {/* 画面上部のトースト通知 */}
       {toastMessage && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 transition-all duration-300">
@@ -130,13 +169,15 @@ export default function Home() {
         <div className="text-left">
           <h1 className="text-2xl font-bold">Water Tracker</h1>
         </div>
-        {/* 新規容器追加ボタン */}
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm cursor-pointer px-4 py-2 rounded-lg transition-colors flex items-center gap-1"
-        >
-          <span>＋</span> 容器を追加
-        </button>
+        {/* 新規容器追加ボタン（今日だけ表示） */}
+        {isToday && (
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm cursor-pointer px-4 py-2 rounded-lg transition-colors flex items-center gap-1"
+          >
+            <span>＋</span> 容器を追加
+          </button>
+        )}
       </header>
 
       {/* ローディング状態 */}
@@ -149,44 +190,59 @@ export default function Home() {
         </div>
       )}
 
-
-{!loading && !error && (
+      {!loading && !error && (
         <div>
-          {/* 進捗ゲージ */}
-          <WaterProgressBar currentAmount={totalAmount}
-            targetAmount={targetAmount}
-            onUpdateTarget={handleUpdateTargetAmount}
+          <DateStepper
+            selectedDate={selectedDate}
+            today={today}
+            onPrevious={() => handleDateChange(shiftDate(selectedDate, -1))}
+            onNext={() => handleDateChange(shiftDate(selectedDate, 1))}
+            onToday={() => handleDateChange(today)}
+            onSelectDate={handleDateChange}
           />
 
-          {/* マイ容器セクション */}
-          <section className="mt-8">
-            <h2 className="text-base font-bold text-slate-800 mb-3 text-left">
-              マイ容器一覧
-            </h2>
+          {/* 進捗ゲージ */}
+          <WaterProgressBar
+            key={selectedDate}
+            currentAmount={totalAmount}
+            targetAmount={targetAmount}
+            onUpdateTarget={handleUpdateTargetAmount}
+            isToday={isToday}
+          />
 
-            {/* 容器一覧グリッド表示 */}
-            {cups.length === 0 ? (
-              <p className="text-slate-400 text-center py-8">
-                登録されている容器がありません。
-              </p>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                {cups.map((cup) => (
-                  <CupCard
-                    key={cup.id}
-                    cup={cup}
-                    onLogSuccess={(amountMl) =>
-                      handleLogSuccess(amountMl, cup.name)
-                    }
-                  />
-                ))}
-              </div>
-            )}
-          </section>
+          {/* マイ容器セクション（今日だけ表示） */}
+          {isToday && (
+            <section className="mt-8">
+              <h2 className="text-base font-bold text-slate-800 mb-3 text-left">
+                マイ容器一覧
+              </h2>
 
-          {/* 本日の履歴セクション */}
+              {/* 容器一覧グリッド表示 */}
+              {cups.length === 0 ? (
+                <p className="text-slate-400 text-center py-8">
+                  登録されている容器がありません。
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                  {cups.map((cup) => (
+                    <CupCard
+                      key={cup.id}
+                      cup={cup}
+                      onLogSuccess={(amountMl) =>
+                       handleLogSuccess(amountMl, cup.name)
+                      }
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* 日別履歴セクション */}
           <WaterLogHistory
             logs={logs}
+            selectedDate={selectedDate}
+            isToday={isToday}
             onDataChange={handleLogDeleted}
           />
         </div>
