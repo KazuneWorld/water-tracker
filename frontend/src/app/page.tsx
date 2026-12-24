@@ -5,6 +5,7 @@ import { Cup } from '@/types/cup';
 import { fetchCups, fetchDailySummary } from '@/lib/api';
 import { CupCard } from '@/components/CupCard';
 import { AddCupModal } from '@/components/AddCupModal';
+import { CustomLogModal } from '@/components/CustomLogModal';
 import { WaterLog } from '@/types/log';
 import { WaterLogHistory } from '@/components/WaterLogHistory';
 import {
@@ -48,6 +49,8 @@ export default function Home() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [isCustomLogModalOpen, setIsCustomLogModalOpen] =
+    useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [targetAmount, setTargetAmount] = useState<number>(
     DEFAULT_TARGET_AMOUNT,
@@ -218,23 +221,33 @@ export default function Home() {
               </h2>
 
               {/* 容器一覧グリッド表示 */}
-              {cups.length === 0 ? (
-                <p className="text-slate-400 text-center py-8">
+              {cups.length === 0 && (
+                <p className="text-slate-400 text-center py-4">
                   登録されている容器がありません。
                 </p>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                  {cups.map((cup) => (
-                    <CupCard
-                      key={cup.id}
-                      cup={cup}
-                      onLogSuccess={(amountMl) =>
-                       handleLogSuccess(amountMl, cup.name)
-                      }
-                    />
-                  ))}
-                </div>
               )}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                {cups.map((cup) => (
+                  <CupCard
+                    key={cup.id}
+                    cup={cup}
+                    onLogSuccess={(amountMl) =>
+                      handleLogSuccess(amountMl, cup.name)
+                    }
+                  />
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setIsCustomLogModalOpen(true)}
+                  className="w-full border rounded-lg p-4 bg-white flex flex-col justify-between items-center text-center transition-all cursor-pointer hover:bg-slate-200 active:scale-95"
+                >
+                  <h3 className="font-bold text-gray-800 text-base truncate w-full">
+                    カスタム入力
+                  </h3>
+                  <p className="text-gray-500 font-medium">任意の量</p>
+                  <span aria-hidden="true" className="mt-3 h-6" />
+                </button>
+              </div>
             </section>
           )}
 
@@ -253,6 +266,13 @@ export default function Home() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSuccess={handleCupAdded}
+      />
+      <CustomLogModal
+        isOpen={isCustomLogModalOpen}
+        onClose={() => setIsCustomLogModalOpen(false)}
+        onSuccess={(amountMl) =>
+          handleLogSuccess(amountMl, 'カスタム入力')
+        }
       />
     </main>
   );
