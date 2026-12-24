@@ -85,8 +85,7 @@ export function CustomLogModal({
             </label>
             <input
               id="custom-log-amount"
-              type="text"
-              inputMode="numeric"
+              type="number"
               autoFocus
               value={amountMl}
               onChange={(event) => {
