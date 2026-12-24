@@ -90,18 +90,8 @@ export function CustomLogModal({
               autoFocus
               value={amountMl}
               onChange={(event) => {
-                const value = event.target.value;
-                if (value === '') {
-                  setAmountMl('');
-                  setErrorMessage(null);
-                } else if (/^\d+$/.test(value) && Number(value) <= MAX_AMOUNT_ML) {
-                  setAmountMl(value);
-                  setErrorMessage(null);
-                } else if (/^\d+$/.test(value)) {
-                  setErrorMessage(`摂取量は${MAX_AMOUNT_ML}ml以下で入力してください。`);
-                } else {
-                  setErrorMessage('摂取量は数字で入力してください。');
-                }
+                setAmountMl(event.target.value);
+                setErrorMessage(null);
               }}
               disabled={submitting}
               placeholder="例: 500"
