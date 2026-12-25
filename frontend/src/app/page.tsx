@@ -109,6 +109,11 @@ export default function Home() {
     setCups((prevCups) => [...prevCups, newCup]);
   };
 
+  const handleCupDeleted = (cupId: number) => {
+    setCups((prevCups) => prevCups.filter((cup) => cup.id !== cupId));
+    localStorage.removeItem(`water-tracker-bottle-logged-${cupId}`);
+  };
+
   // 目標値を更新して localStorage に保存する関数
   const handleUpdateTargetAmount = (newTarget: number) => {
     setTargetAmount(newTarget);
@@ -231,6 +236,7 @@ export default function Home() {
                   <CupCard
                     key={cup.id}
                     cup={cup}
+                    onDelete={handleCupDeleted}
                     onLogSuccess={(amountMl) =>
                       handleLogSuccess(amountMl, cup.name)
                     }
