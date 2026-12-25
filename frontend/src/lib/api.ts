@@ -34,6 +34,17 @@ export async function createCup(input: CreateCupInput): Promise<Cup> {
   return response.json();
 }
 
+// 容器を削除
+export async function deleteCup(cupId: number): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/cups/${cupId}`, {
+    method: 'DELETE',
+  });
+
+  if (!response.ok) {
+    throw new Error('容器の削除に失敗しました');
+  }
+}
+
 // カップログ作成
 export async function createWaterLog(input: CreateWaterLogInput): Promise<WaterLog> {
   const res = await fetch(`${API_BASE_URL}/logs`, {
