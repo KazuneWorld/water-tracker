@@ -39,7 +39,9 @@ export function CustomLogModal({
       parsedAmountMl < 1 ||
       parsedAmountMl > MAX_AMOUNT_ML
     ) {
-      setErrorMessage(`摂取量は1〜${MAX_AMOUNT_ML}mlの整数で入力してください。`);
+      setErrorMessage(
+        `摂取量は1〜${MAX_AMOUNT_ML}mlの整数で入力してください。`,
+      );
       return;
     }
 
@@ -65,9 +67,7 @@ export function CustomLogModal({
         onClick={(event) => event.stopPropagation()}
         className="bg-white rounded-xl max-w-md w-full p-6 relative"
       >
-        <h2 className="text-xl font-bold text-slate-800 mb-4">
-          摂取量を入力
-        </h2>
+        <h2 className="text-xl font-bold text-slate-800 mb-4">摂取量を入力</h2>
 
         {errorMessage && (
           <div className="bg-red-50 text-red-600 p-3 rounded-lg mb-4 text-sm">
@@ -86,6 +86,10 @@ export function CustomLogModal({
             <input
               id="custom-log-amount"
               type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_AMOUNT_ML}
+              step={1}
               autoFocus
               value={amountMl}
               onChange={(event) => {
