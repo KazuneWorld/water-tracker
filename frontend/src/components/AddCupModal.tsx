@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { CreateCupInput, Cup } from '@/types/cup';
 import { createCup } from '@/lib/api';
 
+const MAX_AMOUNT_ML = 5000;
+
 interface AddCupModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -111,6 +113,10 @@ export function AddCupModal({ isOpen, onClose, onSuccess }: AddCupModalProps) {
             </label>
             <input
               type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_AMOUNT_ML}
+              step={1}
               value={capacityMl || ''}
               onChange={(e) => setCapacityMl(Number(e.target.value))}
               className="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
