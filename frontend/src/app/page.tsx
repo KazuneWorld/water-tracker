@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { Cup } from '@/types/cup';
 import { fetchCups, fetchDailySummary } from '@/lib/api';
 import { CupCard } from '@/components/CupCard';
@@ -52,6 +52,7 @@ export default function Home() {
   const [isCustomLogModalOpen, setIsCustomLogModalOpen] =
     useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [targetAmount, setTargetAmount] = useState<number>(
     DEFAULT_TARGET_AMOUNT,
   );
@@ -107,11 +108,14 @@ export default function Home() {
 
   const handleCupAdded = (newCup: Cup) => {
     setCups((prevCups) => [...prevCups, newCup]);
+    showToast(`「${newCup.name}」を登録しました。`);
   };
 
   const handleCupDeleted = (cupId: number) => {
+    const deletedCup = cups.find((cup) => cup.id === cupId);
     setCups((prevCups) => prevCups.filter((cup) => cup.id !== cupId));
     localStorage.removeItem(`water-tracker-bottle-logged-${cupId}`);
+    showToast(`「${deletedCup?.name ?? '容器'}」を削除しました。`);
   };
 
   // 目標値を更新して localStorage に保存する関数
@@ -120,10 +124,25 @@ export default function Home() {
     localStorage.setItem(TARGET_AMOUNT_STORAGE_KEY, String(newTarget));
   };
 
+  const showToast = (message: string) => {
+    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    setToastMessage(message);
+    toastTimeoutRef.current = setTimeout(() => {
+      setToastMessage(null);
+      toastTimeoutRef.current = null;
+    }, 2500);
+  };
+
+  useEffect(
+    () => () => {
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    },
+    [],
+  );
+
   // コップ記録時
   const handleLogSuccess = (amountMl: number, cupName: string) => {
-    setToastMessage(`${cupName} (${amountMl}ml) を記録しました！`);
-    setTimeout(() => setToastMessage(null), 2500);
+    showToast(`${cupName} (${amountMl}ml) を記録しました！`);
 
     // 履歴・合計量を最新化（記録操作は今日だけ可能）
     loadSummary(today);
@@ -159,6 +178,7 @@ export default function Home() {
     }
 
     loadSummary(today);
+    showToast('記録を取り消しました。');
   };
 
   return (
