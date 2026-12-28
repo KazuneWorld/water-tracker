@@ -50,3 +50,7 @@ erDiagram
         datetime logged_at "記録日時"
     }
 ```
+
+#
+
+<img width="583" height="923" alt="image" src="https://github.com/user-attachments/assets/3199a778-714e-4d0b-b7f8-13967db802a2" />
