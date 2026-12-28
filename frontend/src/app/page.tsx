@@ -276,9 +276,7 @@ export default function Home() {
       <CustomLogModal
         isOpen={isCustomLogModalOpen}
         onClose={() => setIsCustomLogModalOpen(false)}
-        onSuccess={(amountMl) =>
-          handleLogSuccess(amountMl, 'カスタム入力')
-        }
+        onSuccess={(amountMl) => handleLogSuccess(amountMl, 'カスタム入力')}
       />
     </main>
   );
